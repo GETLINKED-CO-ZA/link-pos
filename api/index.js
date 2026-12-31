@@ -37,11 +37,11 @@ export default async function handler(req, res) {
       return res.json({ token: sign(u.user), user: u.user, photo: u.photo });
     }
     const user = who(req); if (!user) return res.status(401).json({ error: 'Please log in again' });
-    const products = (await load('products.json')) || seed;
+    const products = ((await load('products.json')) || seed).map((p) => { const s = seed.find((x) => x.id === p.id); return { cat: s?.cat || 'F.L.A.M', value: s?.value || false, ...p }; });
     if (a === 'products') return res.json(products);
     if (a === 'save') {
       if (user !== 'LINK') throw Error('Only LINK can change products');
-      const list = b.products.map((p) => ({ id: String(p.id), name: String(p.name).trim(), includes: String(p.includes), unit: String(p.unit), price: Number(p.price) }));
+      const list = b.products.map((p) => ({ id: String(p.id), name: String(p.name).trim(), includes: String(p.includes), unit: String(p.unit), price: Number(p.price), cat: String(p.cat), value: !!p.value }));
       if (list.some((p) => !p.name || !(p.price > 0))) throw Error('Every product needs a name and a price above 0');
       await save('products.json', list); return res.json(list);
     }
@@ -51,7 +51,7 @@ export default async function handler(req, res) {
       const items = b.items.map((i) => { const p = products.find((x) => x.id === i.id), qty = Math.floor(i.qty); if (!p || !(qty > 0)) throw Error('Cart is out of date, please refresh'); return { ...p, qty }; });
       if (!items.length) throw Error('Cart is empty');
       const total = items.reduce((s, i) => s + i.price * i.qty, 0), ref = `LINK-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`;
-      const rows = items.map((i) => `<tr><td>${i.qty} × ${esc(i.name)}<br><small>${esc(i.includes)}</small></td><td align="right">R ${(i.price * i.qty).toFixed(2)}</td></tr>`).join('');
+      const rows = items.map((i) => `<tr><td>${i.qty} × ${esc(i.name)}${i.value ? ' <span style="background:#1b7b61;color:#fff;border:2px solid #d4af37;border-radius:9px;padding:0 6px;font-size:11px">VALUE</span>' : ''}<br><small>${esc(i.includes)}</small></td><td align="right">R ${(i.price * i.qty).toFixed(2)}</td></tr>`).join('');
       let url = '';
       if (type === 'invoice' || type === 'qr') url = (await paystack('transaction/initialize', { email: email || E.BREVO_SENDER_EMAIL, amount: Math.round(total * 100), currency: 'ZAR', reference: ref, metadata: { name, email, rows } })).authorization_url;
       if (type !== 'qr') await mail(email, name, `LINK ${type} ${ref}`, page(type, name, rows, total, url));
