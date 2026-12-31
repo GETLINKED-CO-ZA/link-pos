@@ -38,11 +38,12 @@ export default async function handler(req, res) {
     }
     const user = who(req); if (!user) return res.status(401).json({ error: 'Please log in again' });
     const saved = await load('products.json');
-    const products = (saved?.length ? saved : seed).map((p) => { const s = seed.find((x) => x.id === p.id); return { cat: s?.cat || 'F.L.A.M', value: s?.value || false, ...p }; });
+    const products = (saved?.length ? saved : seed).map((p) => { const s = seed.find((x) => x.id === p.id); return p.cat && p.cat !== 'undefined' ? p : { ...p, cat: s?.cat || 'F.L.A.M', value: s?.value || false }; });
     if (a === 'products') return res.json(products);
     if (a === 'save') {
       if (user !== 'LINK') throw Error('Only LINK can change products');
       const list = b.products.map((p) => ({ id: String(p.id), name: String(p.name).trim(), includes: String(p.includes), unit: String(p.unit), price: Number(p.price), cat: String(p.cat), value: !!p.value }));
+      if (b.products.some((p) => !p.cat || p.cat === 'undefined')) throw Error('This page is out of date: refresh it, then save again');
       if (!list.length) throw Error('Nothing to save: the product list is empty');
       if (list.some((p) => !p.name || !(p.price > 0))) throw Error('Every product needs a name and a price above 0');
       await save('products.json', list); return res.json(list);
