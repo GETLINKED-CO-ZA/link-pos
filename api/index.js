@@ -37,11 +37,13 @@ export default async function handler(req, res) {
       return res.json({ token: sign(u.user), user: u.user, photo: u.photo });
     }
     const user = who(req); if (!user) return res.status(401).json({ error: 'Please log in again' });
-    const products = ((await load('products.json')) || seed).map((p) => { const s = seed.find((x) => x.id === p.id); return { cat: s?.cat || 'F.L.A.M', value: s?.value || false, ...p }; });
+    const saved = await load('products.json');
+    const products = (saved?.length ? saved : seed).map((p) => { const s = seed.find((x) => x.id === p.id); return { cat: s?.cat || 'F.L.A.M', value: s?.value || false, ...p }; });
     if (a === 'products') return res.json(products);
     if (a === 'save') {
       if (user !== 'LINK') throw Error('Only LINK can change products');
       const list = b.products.map((p) => ({ id: String(p.id), name: String(p.name).trim(), includes: String(p.includes), unit: String(p.unit), price: Number(p.price), cat: String(p.cat), value: !!p.value }));
+      if (!list.length) throw Error('Nothing to save: the product list is empty');
       if (list.some((p) => !p.name || !(p.price > 0))) throw Error('Every product needs a name and a price above 0');
       await save('products.json', list); return res.json(list);
     }
