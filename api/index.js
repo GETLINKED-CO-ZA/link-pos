@@ -36,16 +36,17 @@ export default async function handler(req, res) {
         const salt = crypto.randomBytes(16).toString('hex'), photo = String(b.photo || '');
         u = { user, salt, hash: hash(pw, salt), photo: photo.startsWith('data:image/') && photo.length < 60000 ? photo : '' }; await save(`users/${key}.json`, u);
       } else if (!u || u.hash !== hash(pw, u.salt)) throw Error('Wrong username or password');
-      return res.json({ token: sign(u.user), user: u.user, photo: u.photo });
+      return res.json({ token: sign(u.user), user: u.user, photo: u.photo, vip: !!u.vip });
     }
     const user = who(req); if (!user || (user !== 'LINK' && !(await load(`users/${user.toLowerCase()}.json`)))) return res.status(401).json({ error: 'Please log in again' });
     const saved = await load('products.json');
     const products = (saved?.length ? saved : seed).map((p) => { const s = seed.find((x) => x.id === p.id); return p.cat && p.cat !== 'undefined' ? p : { ...p, cat: s?.cat || 'F.L.A.M', value: s?.value || false }; });
     if (a === 'products') return res.json(user === 'LINK' ? products : products.map(({ cost, ...p }) => p));
-    if (a === 'board' || a === 'remove') {
+    if (a === 'board' || a === 'remove' || a === 'vip') {
       if (user !== 'LINK') throw Error('Only LINK can see this');
       if (a === 'remove') { const key = String(b.user).toLowerCase(); if (!/^[\w.-]{3,30}$/.test(key) || key === 'link') throw Error('That profile cannot be deleted'); await del(`users/${key}.json`); return res.json({ ok: true }); }
-      const users = (await Promise.all((await all('users/')).map(load))).map((u) => ({ user: u.user, photo: u.photo }));
+      if (a === 'vip') { const key = String(b.user).toLowerCase(); if (!/^[\w.-]{3,30}$/.test(key)) throw Error('Unknown profile'); const u = await load(`users/${key}.json`); if (!u) throw Error('Unknown profile'); await save(`users/${key}.json`, { ...u, vip: !!b.vip }); return res.json({ ok: true }); }
+      const users = (await Promise.all((await all('users/')).map(load))).map((u) => ({ user: u.user, photo: u.photo, vip: !!u.vip }));
       const done = new Set([...(await all('paid/')), ...(await all('verified/'))].map((x) => x.split('/')[1]));
       const orders = await Promise.all((await all('orders/')).map(async (path) => {
         const o = await load(path); let paid = o.type === 'receipt' || done.has(o.ref + '.json');
