@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>LINK Point of Sale</title><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Gelasio:wght@400;700&display=swap" rel="stylesheet"><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box;touch-action:manipulation}body{margin:0;background:#f8f5ef;color:#251b12;font:16px Gelasio,Georgia,serif;padding-bottom:env(safe-area-inset-bottom)}
+input,textarea,button,select{font:16px Gelasio,Georgia,serif;padding:11px;border:1px solid #d9cfbd;border-radius:8px;background:#fff;color:inherit;width:100%}
+button{background:#7b1c1c;color:#fff;border:0;cursor:pointer;width:auto}button.alt{background:#fff;color:#7b1c1c;border:1px solid #7b1c1c}:focus-visible{outline:3px solid #d4af37}
+header{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;background:#fff;border-bottom:3px solid #d4af37;padding:calc(8px + env(safe-area-inset-top)) 12px 8px}header img{height:40px}.me{width:36px;height:36px!important;border-radius:50%;object-fit:cover}.sp{flex:1}
+main{max-width:1100px;margin:auto;padding:14px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:12px}
+.card{background:#fff;border:1px solid #e8dfcd;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:8px}.card h3{margin:0;font-size:17px}.row{display:flex;gap:8px;align-items:center;justify-content:space-between}.price{color:#7b1c1c;font-size:20px;font-weight:700}small{color:#76695a}
+.plus{width:38px;height:38px;border-radius:50%;padding:0;flex:none;transition:transform .25s}.open .plus{transform:rotate(45deg)}.inc{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s}.inc p{overflow:hidden;margin:0}.open .inc{grid-template-rows:1fr}
+#bag{border-radius:30px}.wob{animation:wob .55s}@keyframes wob{25%{transform:scale(1.3,.75)}50%{transform:scale(.85,1.18)}75%{transform:scale(1.08,.94)}}
+.drop{position:fixed;z-index:9;width:26px;height:26px;margin:-13px;border-radius:50%;background:#7b1c1c;border:2px solid #d4af37;pointer-events:none}
+#cart{position:fixed;z-index:6;right:8px;top:calc(68px + env(safe-area-inset-top));width:min(400px,calc(100% - 16px));max-height:80dvh;overflow:auto;background:#fff;border:2px solid #d4af37;border-radius:22px;padding:14px;display:grid;gap:8px;transform-origin:top right;transition:.35s cubic-bezier(.3,1.5,.5,1)}#cart.shut{transform:scale(.1);opacity:0;visibility:hidden}
+#login{max-width:360px;margin:6vh auto;display:grid;gap:10px;padding:20px;text-align:center}#login img{max-width:220px;margin:auto}#qr img{margin:auto;max-width:100%}[hidden]{display:none!important}
+</style></head><body>
+<form id="login"><img src="logo.png" alt="LINK"><input id="user" placeholder="Username" autocapitalize="off" required><input id="pw" type="password" placeholder="Password" required>
+<div id="extra" hidden><input id="code" placeholder="Staff code (ask LINK)"><p><small>Profile picture (optional)</small><input id="photo" type="file" accept="image/*"></p></div>
+<button id="go">Log in</button><button type="button" class="alt" id="mode">Create account</button></form>
+<div id="app" hidden><header><img src="logo.png" alt="LINK"><span class="sp"></span><img class="me" id="me" alt=""><button class="alt" id="dash" hidden>Edit products</button><button class="alt" onclick="sessionStorage.clear();location.reload()">Log out</button><button id="bag">Cart 0</button></header>
+<main><input id="find" placeholder="Search products"><div class="grid" id="list"></div></main>
+<div id="cart" class="shut"><div id="lines"></div><input id="cname" placeholder="Client name"><input id="cemail" type="email" placeholder="Client email">
+<button data-t="invoice">Email invoice with payment link</button><button data-t="qr">Show QR code to pay</button><button class="alt" data-t="quote">Email quote</button><button class="alt" data-t="receipt">Email receipt (already paid)</button><div id="qr"></div></div></div>
+<script>
+const $=(s)=>document.querySelector(s),esc=(s)=>String(s??'').replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),R=(n)=>'R '+Number(n).toLocaleString('en-ZA');
+let me=JSON.parse(sessionStorage.me||'null'),P=[],cart={},joining=false,editing=false,photo='';
+async function api(a,body){const r=await fetch('/api?a='+a,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',Authorization:me?.token||''},body:body&&JSON.stringify(body)});const d=await r.json();if(r.status===401){sessionStorage.clear();location.reload()}if(!r.ok)throw Error(d.error);return d}
+async function start(){$('#login').hidden=true;$('#app').hidden=false;$('#dash').hidden=!me.admin;$('#me').hidden=!me.photo;$('#me').src=me.photo||'';try{P=await api('products');draw()}catch(e){alert(e.message)}}
+$('#mode').onclick=()=>{joining=!joining;$('#extra').hidden=!joining;$('#go').textContent=joining?'Create account':'Log in';$('#mode').textContent=joining?'I already have an account':'Create account'};
+$('#photo').onchange=async(e)=>{const i=await createImageBitmap(e.target.files[0]),c=document.createElement('canvas'),s=Math.min(i.width,i.height);c.width=c.height=128;c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,128,128);photo=c.toDataURL('image/jpeg',.8)};
+$('#login').onsubmit=async(e)=>{e.preventDefault();try{me=await api(joining?'register':'login',{user:$('#user').value,password:$('#pw').value,code:$('#code').value,photo});sessionStorage.me=JSON.stringify(me);start()}catch(x){alert(x.message)}};
+function draw(){if(editing)return edit();const q=$('#find').value.toLowerCase();$('#list').innerHTML=P.filter((p)=>(p.name+p.includes).toLowerCase().includes(q)).map((p)=>`<article class="card" data-id="${esc(p.id)}"><div class="row"><h3>${esc(p.name)}</h3><button class="plus" aria-label="What is included">+</button></div><div class="inc"><p>${esc(p.includes)}</p></div><div class="row" style="margin-top:auto"><div><span class="price">${R(p.price)}</span><br><small>${esc(p.unit)}</small></div><button class="add">Add</button></div></article>`).join('')||'<p>No products match your search.</p>'}
+function edit(){$('#list').innerHTML=P.map((p,n)=>`<div class="card" data-n="${n}"><input data-k="name" value="${esc(p.name)}" placeholder="Name"><input data-k="price" type="number" inputmode="decimal" value="${p.price}" placeholder="Price"><input data-k="unit" value="${esc(p.unit)}" placeholder="Per what"><textarea data-k="includes" rows="4" placeholder="What is included">${esc(p.includes)}</textarea><button class="alt del">Delete product</button></div>`).join('')+'<button class="alt" id="new">Add product</button><button id="save">Save changes for everyone</button>'}
+$('#dash').onclick=async()=>{editing=!editing;$('#find').hidden=editing;$('#dash').textContent=editing?'Back to sales':'Edit products';if(!editing)P=await api('products');draw()};
+$('#list').oninput=(e)=>{const c=e.target.closest('[data-n]');if(c)P[c.dataset.n][e.target.dataset.k]=e.target.value};
+$('#list').onclick=async(e)=>{const t=e.target,c=t.closest('.card');
+if(t.matches('.plus'))c.classList.toggle('open');
+if(t.matches('.add')){const id=c.dataset.id;fly(t,$('#bag'),()=>{cart[id]=(cart[id]||0)+1;total();wobble()})}
+if(t.matches('.del')&&confirm('Delete this product?')){P.splice(c.dataset.n,1);edit()}
+if(t.id==='new'){P.unshift({id:'p'+Date.now(),name:'',price:'',unit:'Each',includes:''});edit();scrollTo(0,0)}
+if(t.id==='save')try{P=await api('save',{products:P});alert('Saved')}catch(x){alert(x.message)}};
+function fly(from,to,done){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return done();const a=from.getBoundingClientRect(),b=to.getBoundingClientRect(),x=a.x+a.width/2,y=a.y+a.height/2,dx=b.x+b.width/2-x,dy=b.y+b.height/2-y,d=document.createElement('div');d.className='drop';d.style.cssText=`left:${x}px;top:${y}px`;document.body.append(d);
+const at=(t)=>[dx*t,dy*t-Math.sin(Math.PI*t)*90],frames=Array.from({length:31},(_,i)=>{const t=i/30,e=t*t*(3-2*t),[px,py]=at(e),[nx,ny]=at(Math.min(1,e+.02)),s=Math.sin(Math.PI*t);return{transform:`translate(${px}px,${py}px) rotate(${Math.atan2(ny-py,nx-px)}rad) scale(${2.6-1.6*e+s},${1.4-.4*e-s*.35})`}});
+d.animate(frames,{duration:550}).onfinish=()=>{d.remove();done()}}
+const wobble=()=>{const b=$('#bag');b.classList.remove('wob');void b.offsetWidth;b.classList.add('wob')};
+function total(){let sum=0,n=0;const rows=Object.entries(cart).map(([id,q])=>{const p=P.find((x)=>x.id===id);if(!p)return'';sum+=p.price*q;n+=q;return`<div class="row" data-id="${esc(id)}"><span>${esc(p.name)}<br><small>${q} × ${R(p.price)}</small></span><span class="row"><button class="alt" data-d="-1">−</button><button class="alt" data-d="1">+</button></span></div>`}).join('');$('#lines').innerHTML=(rows||'<p>Your cart is empty. Add a product to start.</p>')+`<p class="price">Total ${R(sum)}</p>`;$('#bag').textContent='Cart '+n;$('#qr').innerHTML=''}
+$('#bag').onclick=()=>$('#cart').classList.toggle('shut');$('#find').oninput=draw;
+$('#cart').onclick=async(e)=>{const t=e.target,d=+t.dataset.d;if(d){const id=t.closest('[data-id]').dataset.id;cart[id]+=d;if(!cart[id])delete cart[id];return total()}
+const type=t.dataset.t;if(!type)return;if(type==='receipt'&&!confirm('Has the client already paid?'))return;t.disabled=true;
+try{const r=await api('order',{type,name:$('#cname').value,email:$('#cemail').value,items:Object.entries(cart).map(([id,qty])=>({id,qty}))});
+if(type==='qr'){$('#qr').innerHTML='';new QRCode($('#qr'),{text:r.url,width:240,height:240});$('#qr').insertAdjacentHTML('beforeend',`<p>Scan to pay ${R(r.total)}</p><a href="${r.url}" target="_blank" rel="noopener">Open payment page</a>`)}else{alert('Sent to '+$('#cemail').value);cart={};total()}}catch(x){alert(x.message)}t.disabled=false};
+total();if(me)start();
+</script></body></html>
