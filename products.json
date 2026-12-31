@@ -4,328 +4,422 @@
 "name": "Quick Shoot (Photography)",
 "includes": "Quick photography session. Confirm duration, edited image count, delivery time and travel allowance.",
 "unit": "Per session",
-"price": 900
+"price": 900,
+"cat": "F.L.A.M",
+"value": false
 },
 {
 "id": "p5",
 "name": "Mini Content Shoot (Photography)",
 "includes": "Mini content photography session. Confirm duration, edited image count, delivery time and travel allowance.",
 "unit": "Per session",
-"price": 1250
+"price": 1250,
+"cat": "F.L.A.M",
+"value": false
 },
 {
 "id": "p6",
 "name": "Standard Session (Photography)",
 "includes": "Standard photography session. Confirm duration, edited image count, delivery time and travel allowance.",
 "unit": "Per session",
-"price": 1850
+"price": 1850,
+"cat": "F.L.A.M",
+"value": false
 },
 {
 "id": "p7",
 "name": "Story Session (Photography)",
 "includes": "Story photography session. Confirm duration, edited image count, delivery time and travel allowance.",
 "unit": "Per session",
-"price": 3200
+"price": 3200,
+"cat": "F.L.A.M",
+"value": false
 },
 {
 "id": "p8",
 "name": "Logo Design",
 "includes": "Logo design.",
 "unit": "From",
-"price": 950
+"price": 950,
+"cat": "F.L.A.M",
+"value": false
 },
 {
 "id": "p9",
 "name": "Poster Design",
 "includes": "Poster design.",
 "unit": "Each",
-"price": 400
+"price": 400,
+"cat": "F.L.A.M",
+"value": false
 },
 {
 "id": "p10",
 "name": "Flyer Design",
 "includes": "Flyer design.",
 "unit": "Each",
-"price": 650
+"price": 650,
+"cat": "F.L.A.M",
+"value": false
 },
 {
 "id": "p11",
 "name": "Social Media Graphic",
 "includes": "Single social media graphic.",
 "unit": "Each",
-"price": 600
+"price": 600,
+"cat": "F.L.A.M",
+"value": false
 },
 {
 "id": "p12",
 "name": "Catalogue Design",
 "includes": "Catalogue design.",
 "unit": "From",
-"price": 1750
+"price": 1750,
+"cat": "F.L.A.M",
+"value": true
 },
 {
 "id": "p13",
 "name": "Social Media Management",
 "includes": "Monthly management for one social platform: 2 posts per week, content preparation, scheduling and basic presence upkeep. Additional platforms and photography quoted separately.",
 "unit": "Per month",
-"price": 850
+"price": 850,
+"cat": "F.L.A.M",
+"value": false
 },
 {
 "id": "p14",
 "name": "LINK REACH Setup",
 "includes": "Email marketing setup, campaign structure, template preparation and contact-list organisation. Third-party platform charges excluded.",
 "unit": "Once-off",
-"price": 850
+"price": 850,
+"cat": "Business",
+"value": false
 },
 {
 "id": "p15",
 "name": "LINK REACH Monthly Campaign",
 "includes": "One defined email newsletter or promotional campaign per month, including design, send preparation and basic reporting. Third-party sending charges excluded.",
 "unit": "Per month",
-"price": 950
+"price": 950,
+"cat": "Business",
+"value": true
 },
 {
 "id": "p16",
 "name": "LINK PRESENCE",
 "includes": "2 social posts per week on 1 platform, monthly content planning, basic design, Google Business Profile optimisation, eligible LINK listing and monthly summary. Defined revisions; excludes ad spend, photography and website development.",
 "unit": "Per month",
-"price": 1495
+"price": 1495,
+"cat": "Packages",
+"value": false
 },
 {
 "id": "p17",
 "name": "LINK GROWTH",
 "includes": "3 social posts per week across up to 2 platforms, monthly planning, 2 promotional designs, Google Business Profile management, one magazine placement subject to space, website maintenance and monthly report. Defined revisions; excludes ad spend and new website development.",
 "unit": "Per month",
-"price": 2995
+"price": 2995,
+"cat": "Packages",
+"value": true
 },
 {
 "id": "p18",
 "name": "LINK ADVANCE",
 "includes": "4 social posts per week across up to 3 platforms, monthly planning, 4 promotional designs, one campaign, Google Business Profile management, magazine exposure, website care, one email campaign and monthly report. Defined revisions; excludes ad spend, printing and new website development.",
 "unit": "Per month",
-"price": 4995
+"price": 4995,
+"cat": "Packages",
+"value": true
 },
 {
 "id": "p19",
 "name": "LINK LOCAL Setup",
 "includes": "Google Business Profile setup or optimisation, business information, service listings, photos and review-management guidance.",
 "unit": "Once-off",
-"price": 950
+"price": 950,
+"cat": "Business",
+"value": false
 },
 {
 "id": "p20",
 "name": "LINK LOCAL Monthly Management",
 "includes": "Monthly Google Business Profile updates and basic profile maintenance.",
 "unit": "Per month",
-"price": 450
+"price": 450,
+"cat": "Business",
+"value": false
 },
 {
 "id": "p21",
 "name": "LINK LEADS Landing Page Setup",
 "includes": "Mobile-friendly lead-generation landing page with business information, enquiry form, WhatsApp contact and enquiry notifications.",
 "unit": "Once-off",
-"price": 2495
+"price": 2495,
+"cat": "Business",
+"value": false
 },
 {
 "id": "p22",
 "name": "LINK LEADS Maintenance",
 "includes": "Monthly checks and minor maintenance for an existing LINK LEADS landing page.",
 "unit": "Per month",
-"price": 450
+"price": 450,
+"cat": "Business",
+"value": true
 },
 {
 "id": "p23",
 "name": "Starter Website",
 "includes": "Up to 5 pages, mobile responsive, contact form, basic SEO, 1 revision round.",
 "unit": "Once-off",
-"price": 2995
+"price": 2995,
+"cat": "F.L.A.M",
+"value": false
 },
 {
 "id": "p24",
 "name": "Business Website",
 "includes": "Up to 10 pages, mobile responsive, basic SEO, blog setup, Google Maps integration, 2 revision rounds.",
 "unit": "Once-off",
-"price": 5995
+"price": 5995,
+"cat": "F.L.A.M",
+"value": false
 },
 {
 "id": "p25",
 "name": "Advanced Website",
 "includes": "Up to 20 pages, advanced design, SEO setup, blog setup, analytics integration, 3 revision rounds.",
 "unit": "Once-off",
-"price": 10995
+"price": 10995,
+"cat": "F.L.A.M",
+"value": false
 },
 {
 "id": "p26",
 "name": "E-commerce Add-on",
 "includes": "Add online shop functionality to a website.",
 "unit": "Add-on (+)",
-"price": 4495
+"price": 4495,
+"cat": "F.L.A.M",
+"value": true
 },
 {
 "id": "p27",
 "name": "Google Sites Setup",
 "includes": "Google Sites setup.",
 "unit": "Once-off",
-"price": 1495
+"price": 1495,
+"cat": "F.L.A.M",
+"value": false
 },
 {
 "id": "p28",
 "name": "Website Care",
 "includes": "Routine website care: agreed updates, basic checks and maintenance within a defined monthly allowance. Excludes new development and third-party fees.",
 "unit": "Per month",
-"price": 850
+"price": 850,
+"cat": "F.L.A.M",
+"value": false
 },
 {
 "id": "p29",
 "name": "Website Support (Hourly)",
 "includes": "Ad-hoc website troubleshooting and support, billed per hour. Larger changes quoted separately.",
 "unit": "Per hour",
-"price": 450
+"price": 450,
+"cat": "F.L.A.M",
+"value": false
 },
 {
 "id": "p30",
 "name": "Website Update",
 "includes": "One minor content or image update to an existing website. Scope limited to one small update; larger changes quoted separately.",
 "unit": "Each",
-"price": 400
+"price": 400,
+"cat": "F.L.A.M",
+"value": false
 },
 {
 "id": "p31",
 "name": "New Page (Website)",
 "includes": "One additional website page using the existing website design system. Complex functionality quoted separately.",
 "unit": "Each",
-"price": 1100
+"price": 1100,
+"cat": "F.L.A.M",
+"value": false
 },
 {
 "id": "p32",
 "name": "Booking Site",
 "includes": "Booking site.",
 "unit": "Per year",
-"price": 3995
+"price": 3995,
+"cat": "F.L.A.M",
+"value": false
 },
 {
 "id": "p33",
 "name": "Single Magazine",
 "includes": "One printed 24-page copy of The Linkage Magazine (collection / base copy price). Delivery available as an add-on.",
 "unit": "Per copy",
-"price": 180
+"price": 180,
+"cat": "The Linkage Magazine",
+"value": false
 },
 {
 "id": "p34",
 "name": "5 Magazines",
 "includes": "5 printed copies of The Linkage Magazine, delivered within a 10 km radius.",
 "unit": "Per order (delivered)",
-"price": 900
+"price": 900,
+"cat": "The Linkage Magazine",
+"value": false
 },
 {
 "id": "p35",
 "name": "10 Magazines",
 "includes": "10 printed copies of The Linkage Magazine, delivered within a 10 km radius.",
 "unit": "Per order (delivered)",
-"price": 1675
+"price": 1675,
+"cat": "The Linkage Magazine",
+"value": false
 },
 {
 "id": "p36",
 "name": "Full-page A4 Advert",
 "includes": "Full-page A4 advert. Max 2 issues/month. Subject to space.",
 "unit": "Per issue",
-"price": 1150
+"price": 1150,
+"cat": "The Linkage Magazine",
+"value": false
 },
 {
 "id": "p37",
 "name": "Quarter-page Advert (Shared)",
 "includes": "Shared quarter-page advert. Max 2 issues/month. Subject to space.",
 "unit": "Per issue",
-"price": 470
+"price": 470,
+"cat": "The Linkage Magazine",
+"value": true
 },
 {
 "id": "p38",
 "name": "20 Magazines",
 "includes": "20 printed copies of The Linkage Magazine, delivered within a 10 km radius.",
 "unit": "Per order (delivered)",
-"price": 3225
+"price": 3225,
+"cat": "The Linkage Magazine",
+"value": true
 },
 {
 "id": "p39",
 "name": "Single Magazine + Delivery",
 "includes": "One printed copy of The Linkage Magazine delivered within a 10 km radius (PUDO locker / courier).",
 "unit": "Per order (delivered)",
-"price": 280
+"price": 280,
+"cat": "The Linkage Magazine",
+"value": false
 },
 {
 "id": "p40",
 "name": "Magazine Delivery (≤ 10 km)",
 "includes": "Delivery of a magazine order within a 10 km radius (PUDO locker). Orders outside the radius use the out-of-radius courier.",
 "unit": "Per delivery",
-"price": 100
+"price": 100,
+"cat": "The Linkage Magazine",
+"value": false
 },
 {
 "id": "p41",
 "name": "Out-of-Radius Courier",
 "includes": "Courier delivery of a magazine order outside the 10 km radius.",
 "unit": "Flat rate",
-"price": 120
+"price": 120,
+"cat": "The Linkage Magazine",
+"value": false
 },
 {
 "id": "p42",
 "name": "Artwork Imposition Fee",
 "includes": "Formatting of client-supplied unformatted A4 pages into A3 spreads for print. Charged when the client does not supply A3 spreads.",
 "unit": "Once-off",
-"price": 150
+"price": 150,
+"cat": "The Linkage Magazine",
+"value": false
 },
 {
 "id": "p43",
 "name": "Green Fever Support",
 "includes": "Entry-level support of Project Green Fever public-space clean-ups in Mbombela.",
 "unit": "Once-off",
-"price": 850
+"price": 850,
+"cat": "Green Fever Project",
+"value": false
 },
 {
 "id": "p44",
 "name": "Green Fever Business Sponsor",
 "includes": "Business sponsorship of Project Green Fever.",
 "unit": "Once-off",
-"price": 3100
+"price": 3100,
+"cat": "Green Fever Project",
+"value": true
 },
 {
 "id": "p45",
 "name": "Community Clean-up (5-person team)",
 "includes": "Standard five-person community clean-up, basic equipment and waste bags. Confirm site, duration, transport and disposal scope.",
 "unit": "Once-off",
-"price": 4875
+"price": 4875,
+"cat": "Green Fever Project",
+"value": false
 },
 {
 "id": "p46",
 "name": "Public Space Clean-up",
 "includes": "Expanded public-space clean-up with a five-person team. Scope, site size, duration, transport, equipment and waste disposal must be confirmed before quoting.",
 "unit": "Once-off",
-"price": 5495
+"price": 5495,
+"cat": "Green Fever Project",
+"value": true
 },
 {
 "id": "p47",
 "name": "Premium Impact Partnership",
 "includes": "Premium impact partnership including a five-person clean-up and 10 printed copies of The Linkage Magazine. Confirm delivery and project scope.",
 "unit": "Once-off",
-"price": 6995
+"price": 6995,
+"cat": "Packages",
+"value": false
 },
 {
 "id": "p48",
 "name": "Additional Image (Social)",
 "includes": "One additional image for social media.",
 "unit": "Each",
-"price": 300
+"price": 300,
+"cat": "F.L.A.M",
+"value": false
 },
 {
 "id": "p49",
 "name": "Additional Post Day (Social)",
 "includes": "One additional post day.",
 "unit": "Each",
-"price": 425
+"price": 425,
+"cat": "F.L.A.M",
+"value": false
 },
 {
 "id": "p50",
 "name": "Additional Platform (Social)",
 "includes": "One additional social platform.",
 "unit": "Per month",
-"price": 500
+"price": 500,
+"cat": "F.L.A.M",
+"value": false
 }
 ]
