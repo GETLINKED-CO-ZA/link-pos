@@ -1,4 +1,5 @@
 import { put, get, list as ls, del } from '@vercel/blob';
+import { blocked, count } from './_limit.js';
 import crypto from 'node:crypto';
 import { money, shortDate, esc } from './_content.js';
 import { siteURL } from './_email.js';
@@ -65,6 +66,7 @@ export default async function handler(req, res) {
       return done ? thanks(res, 'Thank you, payment received', `${money(done.amount)} for ${done.ref}.`) : thanks(res, 'Payment not completed', 'No successful payment was found. You can use the Pay button again.');
     }
     if (a === 'login' || a === 'register') {
+      if (blocked(req, 'pw', 10)) throw Error('Too many attempts. Try again in 15 minutes.');
       const user = String(b.user || '').trim(), key = user.toLowerCase(), pw = String(b.password || '');
       if (!/^[\w.-]{3,30}$/.test(user)) throw Error('Username: 3 to 30 letters or numbers');
       if (key === 'link') { if (a === 'register' || pw !== E.LINK_PASSWORD) throw Error('Wrong username or password'); return res.json({ token: sign('LINK'), user: 'LINK', admin: true }); }
@@ -127,5 +129,5 @@ export default async function handler(req, res) {
       return res.json({ ref, url, total });
     }
     throw Error('Unknown request');
-  } catch (e) { res.status(400).json({ error: e.message }); }
+  } catch (e) { if (['login', 'register'].includes(req.query.a)) count(req, 'pw'); res.status(400).json({ error: e.message }); }
 }
