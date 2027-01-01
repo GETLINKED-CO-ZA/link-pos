@@ -1,5 +1,8 @@
 import { put, get, list as ls, del } from '@vercel/blob';
 import crypto from 'node:crypto';
+import { money, shortDate, esc } from './_content.js';
+import { siteURL } from './_email.js';
+import { document, send, today } from './_docs.js';
 import seed from '../products.json' with { type: 'json' };
 const E = process.env;
 const load = async (path) => { const r = await get(path, { access: 'private', useCache: false }); return r ? new Response(r.stream).json() : null; };
@@ -9,21 +12,42 @@ const hmac = (s) => crypto.createHmac('sha256', E.SESSION_SECRET).update(s).dige
 const sign = (user) => { const p = Buffer.from(JSON.stringify({ user, exp: Date.now() + 43200000 })).toString('base64url'); return p + '.' + hmac(p); };
 const who = (req) => { const [p, s] = (req.headers.authorization || '').split('.'); if (!s || s !== hmac(p)) return null; const d = JSON.parse(Buffer.from(p, 'base64url')); return d.exp > Date.now() ? d.user : null; };
 const hash = (pw, salt) => crypto.scryptSync(pw, salt, 32).toString('hex');
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const paystack = async (path, body) => { const r = await (await fetch('https://api.paystack.co/' + path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + E.PAYSTACK_SECRET_KEY, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })).json(); if (!r.status) throw Error(r.message); return r.data; };
-const mail = async (to, name, subject, html) => { const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': E.BREVO_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ sender: { name: 'LINK', email: E.BREVO_SENDER_EMAIL }, to: [{ email: to, name: name || to }], subject, htmlContent: html }) }); if (!r.ok) throw Error('Email failed: ' + (await r.text())); };
-const tell = (agent, type, ref, name, email, html) => mail(E.NOTIFY_EMAIL || 'founder@getlinked.co.za', 'LINK', `${agent} sent a ${type}: ${ref}`, `<p><b>Agent:</b> ${esc(agent)}<br><b>Client:</b> ${esc(name)} (${esc(email)})</p>` + html).catch((e) => console.error(e));
-const page = (title, name, rows, total, url) => `<div style="font-family:Georgia,serif;color:#251b12;max-width:560px;margin:auto"><h1 style="color:#7b1c1c;border-bottom:3px solid #d4af37">LINK ${title}</h1><p>Hi ${esc(name || 'there')},</p><table width="100%" cellpadding="6">${rows}<tr><td><b>Total</b></td><td align="right"><b>R ${total.toFixed(2)}</b></td></tr></table>${url ? `<p><a href="${url}" style="background:#7b1c1c;color:#fff;padding:14px 24px;text-decoration:none">Pay securely with Paystack</a></p>` : ''}</div>`;
+// Sends the receipt once, only after Paystack confirms the money arrived.
+const confirm = async (ref, site) => {
+  if (!/^LINK-\d+-[0-9a-f]+$/.test(ref)) return null; // not a POS payment
+  const o = await load(`orders/${ref}.json`); if (!o) return null;
+  const t = await paystack('transaction/verify/' + ref);
+  if (t.status !== 'success' || t.currency !== 'ZAR') return null;
+  const amount = t.amount / 100, done = { ref, amount };
+  if (!o.email || (await load(`paid/${ref}.json`))) return done;
+  // Claim first: Paystack can report the same payment twice at the same moment.
+  const lock = `receipts/${ref}.json`;
+  try { await put(lock, '{}', { access: 'private', contentType: 'application/json' }); }
+  catch (e) { if (/already exists/i.test(e.message)) return done; throw e; }
+  const paid = today(t.paid_at);
+  try {
+    await send(document('receipt', { ...o, ...o.details, ref: `${ref}-R`, total: amount, date: paid,
+      notes: `Paid: ${money(amount)} on ${shortDate(paid)} via Paystack.\nPayment for: ${ref}\nPaystack reference: ${t.reference}`,
+      message: `Thank you, we have received your payment of ${money(amount)} for ${ref}. Your receipt is attached.` }), o.emails || [o.email], o.by, site);
+  } catch (e) { await del(lock); throw e; } // release so a retry can send it
+  await save(`paid/${ref}.json`, { at: Date.now() });
+  return done;
+};
+const thanks = (res, title, text) => res.status(200).setHeader('Content-Type', 'text/html; charset=utf-8').send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GET LINK</title><body style="font-family:Arial,sans-serif;background:#f7f6f3;color:#252525;text-align:center;padding:60px 20px"><h1 style="font-family:Georgia,serif;color:#7b1c1c">${esc(title)}</h1><p>${esc(text)}</p><p style="font-size:12px;color:#6f6963">GET LINK (PTY) LTD • office@getlinked.co.za • +27 74 571 8332</p>`);
 
 export default async function handler(req, res) {
   try {
     const a = req.query.a, b = req.body || {};
     if (!E.SESSION_SECRET || !E.LINK_PASSWORD) throw Error('Add SESSION_SECRET and LINK_PASSWORD in Vercel');
-    if (a === 'webhook') {
-      const ref = String(b.data?.reference || '').replace(/[^\w-]/g, ''); if (!ref) return res.end();
-      const t = await paystack('transaction/verify/' + ref), m = t.metadata || {};
-      if (t.status === 'success' && m.email && !(await load(`paid/${ref}.json`))) { await mail(m.email, m.name, 'LINK receipt ' + ref, page('receipt', m.name, m.rows, t.amount / 100)); await save(`paid/${ref}.json`, { at: Date.now() }); await tell(m.by || 'LINK', 'paid receipt (automatic)', ref, m.name, m.email, page('receipt', m.name, m.rows, t.amount / 100)); }
+    const site = siteURL(req);
+    if (a === 'webhook') { // Paystack reports the payment
+      if (b.event === 'charge.success') await confirm(String(b.data?.reference || ''), site);
       return res.json({ ok: true });
+    }
+    if (a === 'paid') { // the client is sent back here after paying
+      const done = await confirm(String(req.query.reference || ''), site);
+      return done ? thanks(res, 'Thank you, payment received', `${money(done.amount)} for ${done.ref}.`) : thanks(res, 'Payment not completed', 'No successful payment was found. You can use the Pay button again.');
     }
     if (a === 'login' || a === 'register') {
       const user = String(b.user || '').trim(), key = user.toLowerCase(), pw = String(b.password || '');
@@ -50,9 +74,9 @@ export default async function handler(req, res) {
       const done = new Set([...(await all('paid/')), ...(await all('verified/'))].map((x) => x.split('/')[1]));
       const orders = await Promise.all((await all('orders/')).map(async (path) => {
         const o = await load(path); let paid = o.type === 'receipt' || done.has(o.ref + '.json');
-        if (!paid && o.type !== 'quote') { const t = await paystack('transaction/verify/' + o.ref).catch(() => null); if (t?.status === 'success') { paid = true; await save(`verified/${o.ref}.json`, {}); } }
+        if (!paid && (o.type !== 'quote' || o.payable)) { const t = await paystack('transaction/verify/' + o.ref).catch(() => null); if (t?.status === 'success') { paid = true; await save(`verified/${o.ref}.json`, {}); } }
         const cost = o.items.reduce((s, i) => s + (i.cost ?? products.find((p) => p.id === i.id)?.cost ?? 0) * i.qty, 0);
-        return { date: new Date(Number(o.ref.split('-')[1])).toISOString().slice(0, 10), ref: o.ref, type: o.type, agent: o.by, client: o.name, email: o.email, items: o.items.map((i) => `${i.qty} x ${i.name}`).join('; '), total: o.total, cost, profit: o.total - cost, status: paid ? 'paid' : o.type === 'quote' ? 'quote' : 'unpaid' };
+        return { date: new Date(Number(o.ref.split('-')[1])).toISOString().slice(0, 10), ref: o.ref, type: o.type, agent: o.by, client: o.name || o.details?.contactPerson, contact: o.details?.contactPerson, phone: o.details?.contactNumber, service: o.details?.serviceName, serviceDate: o.details?.serviceDate, email: (o.emails || [o.email]).join('; '), items: o.items.map((i) => `${i.qty} x ${i.name}`).join('; '), total: o.total, cost, profit: o.total - cost, status: paid ? 'paid' : o.type === 'quote' ? 'quote' : 'unpaid' };
       }));
       return res.json({ users, orders: orders.sort((x, y) => y.ref.localeCompare(x.ref)) });
     }
@@ -65,17 +89,24 @@ export default async function handler(req, res) {
       await save('products.json', list); return res.json(list);
     }
     if (a === 'order') {
-      const { type, name, email } = b; if (!['quote', 'invoice', 'receipt', 'qr'].includes(type)) throw Error('Unknown action');
-      if (type !== 'qr' && !/^\S+@\S+\.\S+$/.test(email)) throw Error('Enter the client’s email');
+      const { type } = b, d = b.details || {};
+      const text = (v, max = 120) => String(v ?? '').trim().slice(0, max);
+      const name = text(b.name), emails = [...new Set(String(b.email || '').toLowerCase().split(/[,;\s]+/).filter(Boolean))], email = emails[0] || '';
+      const details = { clientType: d.clientType === 'company' ? 'company' : 'individual', contactPerson: text(d.contactPerson), contactNumber: text(d.contactNumber, 40), serviceName: text(d.serviceName), serviceDate: text(d.serviceDate, 10), serviceTime: text(d.serviceTime, 5), serviceLocation: text(d.serviceLocation, 200), paymentType: d.paymentType === 'monthly' ? 'monthly' : 'once-off', notes: text(d.notes, 1500) }; if (!['quote', 'invoice', 'qr'].includes(type)) throw Error('Unknown action');
+      if (type !== 'qr' && !name && !details.contactPerson) throw Error('Enter the client or company name');
+      if ((type !== 'qr' && !email) || emails.length > 5 || emails.some((x) => !/^\S+@\S+\.\S+$/.test(x))) throw Error('Check the client’s email (up to 5, separated by commas)');
       const items = b.items.map((i) => { const p = products.find((x) => x.id === i.id), qty = Math.floor(i.qty); if (!p || !(qty > 0)) throw Error('Cart is out of date, please refresh'); return { ...p, qty }; });
       if (!items.length) throw Error('Cart is empty');
       const total = items.reduce((s, i) => s + i.price * i.qty, 0), ref = `LINK-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`;
-      const rows = items.map((i) => `<tr><td>${i.qty} × ${esc(i.name)}${i.value ? ' <span style="background:#1b7b61;color:#fff;border:2px solid #d4af37;border-radius:9px;padding:0 6px;font-size:11px">VALUE</span>' : ''}<br><small>${esc(i.includes)}</small></td><td align="right">R ${(i.price * i.qty).toFixed(2)}</td></tr>`).join('');
-      let url = '';
-      if (type === 'invoice' || type === 'qr') url = (await paystack('transaction/initialize', { email: email || E.BREVO_SENDER_EMAIL, amount: Math.round(total * 100), currency: 'ZAR', reference: ref, metadata: { name, email, rows, by: user } })).authorization_url;
-      if (type !== 'qr') await mail(email, name, `LINK ${type} ${ref}`, page(type, name, rows, total, url));
-      if (type !== 'qr') await tell(user, type, ref, name, email, page(type, name, rows, total));
-      await save(`orders/${ref}.json`, { ref, type, name, email, items, total, by: user });
+      const url = (await paystack('transaction/initialize', { email: email || E.BREVO_SENDER_EMAIL, amount: Math.round(total * 100), currency: 'ZAR', reference: ref, callback_url: `${site}/api?a=paid`, metadata: { name, email, by: user } })).authorization_url;
+      const order = { ref, type, name, email, emails, details, items, total, by: user, payable: true };
+      // Saved before emailing, so a payment can always be matched to its order.
+      await save(`orders/${ref}.json`, order);
+      if (type !== 'qr') {
+        const doc = type === 'quote' ? 'quotation' : 'invoice';
+        try { await send(document(doc, { ...order, ...details, payUrl: url, payLabel: doc === 'quotation' ? 'Confirm & Pay' : 'Pay now' }), emails, user, site); }
+        catch (e) { await del(`orders/${ref}.json`); throw e; }
+      }
       return res.json({ ref, url, total });
     }
     throw Error('Unknown request');
