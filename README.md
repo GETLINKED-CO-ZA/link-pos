@@ -17,4 +17,4 @@
 5. Paystack > Settings > API Keys & Webhooks > Webhook URL: `https://YOUR-SITE/api?a=webhook`
 6. Redeploy, log in as `LINK`, and test an invoice and a QR payment to your own email.
 
-A receipt is emailed automatically after online payment when a client email was entered.
+A receipt is emailed automatically after online payment when a client email was entered. Receipts cannot be sent by hand. EFT payments do not trigger a receipt.
