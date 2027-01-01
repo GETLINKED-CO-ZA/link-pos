@@ -13,11 +13,26 @@ const sign = (user) => { const p = Buffer.from(JSON.stringify({ user, exp: Date.
 const who = (req) => { const [p, s] = (req.headers.authorization || '').split('.'); if (!s || s !== hmac(p)) return null; const d = JSON.parse(Buffer.from(p, 'base64url')); return d.exp > Date.now() ? d.user : null; };
 const hash = (pw, salt) => crypto.scryptSync(pw, salt, 32).toString('hex');
 const paystack = async (path, body) => { const r = await (await fetch('https://api.paystack.co/' + path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + E.PAYSTACK_SECRET_KEY, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })).json(); if (!r.status) throw Error(r.message); return r.data; };
+// Q.I.R.P style: LINK-[initials or first 3 letters]-dd.mm.yy, then .2, .3 for repeats.
+const claim = async (order, name) => {
+  const words = name.replace(/[^a-zA-Z0-9 ]/g, ' ').trim().split(/\s+/).filter(Boolean);
+  const code = (words.length > 1 ? words.map((w) => w[0]).join('') : words[0] || 'CLIENT').slice(0, 3).toUpperCase();
+  for (let n = 1; n < 1000; n++) {
+    const ref = `LINK-${code}${n > 1 ? '.' + n : ''}-${shortDate(today())}`;
+    // Paystack references can never be reused, so each one also carries the time.
+    const full = { ...order, ref, payRef: `${ref}-${Date.now()}`, created: Date.now() };
+    try { await put(`orders/${ref}.json`, JSON.stringify(full), { access: 'private', contentType: 'application/json' }); return full; }
+    catch (e) { if (!/already exists/i.test(e.message)) throw e; }
+  }
+  throw Error('Could not create a reference number');
+};
+const made = (o) => o.created || Number(o.ref.split('-')[1]); // older orders keep the time in the reference
 // Sends the receipt once, only after Paystack confirms the money arrived.
-const confirm = async (ref, site) => {
-  if (!/^LINK-\d+-[0-9a-f]+$/.test(ref)) return null; // not a POS payment
-  const o = await load(`orders/${ref}.json`); if (!o) return null;
-  const t = await paystack('transaction/verify/' + ref);
+const confirm = async (payRef, site) => {
+  const ref = /^LINK-\d{13}-[0-9a-f]{4}$/.test(payRef) ? payRef : /^(LINK-[A-Z0-9]{1,3}(?:\.\d+)?-\d\d\.\d\d\.\d\d)-\d+$/.exec(payRef)?.[1];
+  if (!ref) return null; // not a POS payment
+  const o = await load(`orders/${ref}.json`); if (!o || (o.payRef || o.ref) !== payRef) return null;
+  const t = await paystack('transaction/verify/' + payRef);
   if (t.status !== 'success' || t.currency !== 'ZAR') return null;
   const amount = t.amount / 100, done = { ref, amount };
   if (!o.email || (await load(`paid/${ref}.json`))) return done;
@@ -74,11 +89,11 @@ export default async function handler(req, res) {
       const done = new Set([...(await all('paid/')), ...(await all('verified/'))].map((x) => x.split('/')[1]));
       const orders = await Promise.all((await all('orders/')).map(async (path) => {
         const o = await load(path); let paid = o.type === 'receipt' || done.has(o.ref + '.json');
-        if (!paid && (o.type !== 'quote' || o.payable)) { const t = await paystack('transaction/verify/' + o.ref).catch(() => null); if (t?.status === 'success') { paid = true; await save(`verified/${o.ref}.json`, {}); } }
+        if (!paid && (o.type !== 'quote' || o.payable)) { const t = await paystack('transaction/verify/' + (o.payRef || o.ref)).catch(() => null); if (t?.status === 'success') { paid = true; await save(`verified/${o.ref}.json`, {}); } }
         const cost = o.items.reduce((s, i) => s + (i.cost ?? products.find((p) => p.id === i.id)?.cost ?? 0) * i.qty, 0);
-        return { date: new Date(Number(o.ref.split('-')[1])).toISOString().slice(0, 10), ref: o.ref, type: o.type, agent: o.by, client: o.name || o.details?.contactPerson, contact: o.details?.contactPerson, phone: o.details?.contactNumber, service: o.details?.serviceName, serviceDate: o.details?.serviceDate, email: (o.emails || [o.email]).join('; '), items: o.items.map((i) => `${i.qty} x ${i.name}`).join('; '), total: o.total, cost, profit: o.total - cost, status: paid ? 'paid' : o.type === 'quote' ? 'quote' : 'unpaid' };
+        return { created: made(o), date: today(made(o)), ref: o.ref, type: o.type, agent: o.by, client: o.name || o.details?.contactPerson, contact: o.details?.contactPerson, phone: o.details?.contactNumber, service: o.details?.serviceName, serviceDate: o.details?.serviceDate, email: (o.emails || [o.email]).join('; '), items: o.items.map((i) => `${i.qty} x ${i.name}`).join('; '), total: o.total, cost, profit: o.total - cost, status: paid ? 'paid' : o.type === 'quote' ? 'quote' : 'unpaid' };
       }));
-      return res.json({ users, orders: orders.sort((x, y) => y.ref.localeCompare(x.ref)) });
+      return res.json({ users, orders: orders.sort((x, y) => y.created - x.created) });
     }
     if (a === 'save') {
       if (user !== 'LINK') throw Error('Only LINK can change products');
@@ -97,11 +112,13 @@ export default async function handler(req, res) {
       if ((type !== 'qr' && !email) || emails.length > 5 || emails.some((x) => !/^\S+@\S+\.\S+$/.test(x))) throw Error('Check the client’s email (up to 5, separated by commas)');
       const items = b.items.map((i) => { const p = products.find((x) => x.id === i.id), qty = Math.floor(i.qty); if (!p || !(qty > 0)) throw Error('Cart is out of date, please refresh'); return { ...p, qty }; });
       if (!items.length) throw Error('Cart is empty');
-      const total = items.reduce((s, i) => s + i.price * i.qty, 0), ref = `LINK-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`;
-      const url = (await paystack('transaction/initialize', { email: email || E.BREVO_SENDER_EMAIL, amount: Math.round(total * 100), currency: 'ZAR', reference: ref, callback_url: `${site}/api?a=paid`, metadata: { name, email, by: user } })).authorization_url;
-      const order = { ref, type, name, email, emails, details, items, total, by: user, payable: true };
-      // Saved before emailing, so a payment can always be matched to its order.
-      await save(`orders/${ref}.json`, order);
+      const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+      // Saved first, so the number is taken and a payment can always be matched to its order.
+      const order = await claim({ type, name, email, emails, details, items, total, by: user, payable: true }, name || details.contactPerson);
+      const { ref } = order;
+      let url;
+      try { url = (await paystack('transaction/initialize', { email: email || E.BREVO_SENDER_EMAIL, amount: Math.round(total * 100), currency: 'ZAR', reference: order.payRef, callback_url: `${site}/api?a=paid`, metadata: { name, email, by: user } })).authorization_url; }
+      catch (e) { await del(`orders/${ref}.json`); throw e; }
       if (type !== 'qr') {
         const doc = type === 'quote' ? 'quotation' : 'invoice';
         try { await send(document(doc, { ...order, ...details, payUrl: url, payLabel: doc === 'quotation' ? 'Confirm & Pay' : 'Pay now' }), emails, user, site); }
